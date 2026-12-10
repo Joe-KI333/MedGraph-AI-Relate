@@ -1,72 +1,35 @@
-# MedGraph AI — Explainable Anatomy Knowledge Graph
+# MedGraph AI
 
-**A local-first, graph-powered educational medical-imaging case explorer using Relate by Neo4j.**
+A small medical knowledge graph explorer I built for the **Neo4j Relate Hackathon**.
 
-> Synthetic demonstration only. Not a medical device or a diagnostic tool. No patient data is included.
+Medical imaging information makes more sense when you can follow the connections. MedGraph AI links fictional imaging cases to anatomy, findings, and their source, so you can see *why* a case is connected to a particular observation.
 
-## Use case
+## How Relate fits in
 
-Medical-image learning resources can be fragmented. MedGraph AI makes educational example cases navigable through explicit relationships between **Case**, **Anatomy**, **Finding**, and **Source** nodes. It lets a reviewer see exactly why a case links to an anatomical structure and imaging observation instead of receiving an unsupported AI answer.
+The app uses [Relate](https://relatedb.ai/) as an embedded graph database—no Neo4j server or AI API key needed. Python writes and queries the graph with Cypher.
 
-## How it uses Relate — and why
+- **Storage:** a persistent, single-file graph at `data/medgraph.rl`
+- **Why single-file:** easy to run locally and inspect or share
+- **Relationships:** `Case → EXAMINES → Anatomy`, `Case → REPORTS → Finding`, `Anatomy → HAS_EDUCATIONAL_EXAMPLE → Finding`, and `Case → DERIVED_FROM → Source`
 
-- **Mode:** single-file persistent graph, `data/medgraph.rl` (created locally after running the seed script).
-- **Why:** the same graph can be opened by Python/Relate without a database server, and the `.rl` store can be copied and inspected.
-- **Graph model:** `(Case)-[:EXAMINES]->(Anatomy)`, `(Case)-[:REPORTS]->(Finding)`, `(Anatomy)-[:HAS_EDUCATIONAL_EXAMPLE]->(Finding)`, `(Case)-[:DERIVED_FROM]->(Source)`.
-- **Actual integration:** the app imports `relate`, creates a store with `relate.connect()`, writes graph nodes and edges with parameterized Cypher and reads the same graph using Cypher. No mock graph or substitute SQLite engine.
-- **Design:** everything works without an LLM key or remote Neo4j instance.
+## Run locally
 
-## Setup and run
-
-Requires Python and a platform supported by the `relate-db` Python wheel. From the repository root:
+Requires Python with a supported `relate-db` wheel.
 
 ```bash
 python -m venv .venv
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-# macOS/Linux: source .venv/bin/activate
+# Activate: Windows .venv\Scripts\activate | macOS/Linux source .venv/bin/activate
 python -m pip install -r requirements.txt
 python graph.py
 streamlit run app.py
 ```
 
-Open the URL shown by Streamlit (normally http://localhost:8501). Select a case, inspect its explanation chain, and view the Cypher-backed table.
-
-## First result (without the UI)
+Open the local URL Streamlit prints. Pick a case to view its explanation and related records. You can also inspect the stored graph with the Relate CLI:
 
 ```bash
-python graph.py
+relate -d ./data/medgraph.rl "MATCH (c:Case)-[:EXAMINES]->(a:Anatomy) RETURN c.id, a.name"
 ```
 
-Each line printed is one row from a Relate Cypher query.
+The repository includes `data/medgraph.rl`. Running `python graph.py` also seeds the fictional example cases.
 
-## Where the data lives
-
-**`data/medgraph.rl`** — persistent Relate single-file graph, created by `python graph.py`.
-
-If the `.rl` file is not committed, run `python graph.py` to regenerate it from the versioned synthetic dataset in `graph.py`. **For the final hackathon submission, commit a generated `.rl` store** so judges can inspect it immediately.
-
-## Inspect with the Relate CLI
-
-After installing the official CLI, run:
-
-```bash
-relate -d ./data/medgraph.rl "MATCH (c:Case)-[:EXAMINES]->(a:Anatomy) RETURN c.id AS id, a.name AS anatomy ORDER BY id"
-```
-
-## Project scope and limitations
-
-Data are fictional, authored specifically for this project. Clinical labels are generic examples, not evidence of disease or a validated model. No DICOM, detection model, medical record, embeddings, or LLM is used by this MVP. No personal health information is collected. Future work may add an image-import pipeline and attributable reference documents.
-
-## AI-assisted development disclosure
-
-Initial project scaffold, documentation, and example queries were prepared with ChatGPT. Authors should review, test, and disclose significant AI assistance in their Devpost entry.
-
-## Hackathon submission
-
-- [ ] Install dependencies and verify CLI / Streamlit output on a supported computer
-- [ ] Commit the generated `data/medgraph.rl` file
-- [ ] Add a public GitHub repo, with topics `relate` and `relate-neo4j-hackathon`
-- [ ] Record a 1–2 minute accessible demo video
-- [ ] Submit public GitHub URL, description, and video on Devpost before the deadline
-
-Built with [Relate](https://relatedb.ai/) · [Relate GitHub](https://github.com/relatedb/relate)
+**Note:** This is an educational prototype using synthetic data, not a diagnostic tool. The initial code and documentation were developed with assistance from ChatGPT.
