@@ -1,0 +1,2 @@
+relate-db
+streamlit>=1.35,<2
